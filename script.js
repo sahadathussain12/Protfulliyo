@@ -52,27 +52,67 @@
     });
   }
 
-  /* GSAP animations */
-  if (window.gsap) {
+  /* Safety: content must never stay invisible if animation/CDN fails.
+     Force hero + nav visible shortly after load no matter what. */
+  function forceVisible(selector) {
+    document.querySelectorAll(selector).forEach(function (el) {
+      el.style.opacity = "1";
+      el.style.visibility = "visible";
+      el.style.transform = "";
+    });
+  }
+  setTimeout(function () {
+    forceVisible(".nav, .hero .reveal, .hero-photo, .orbit-icon-inner");
+  }, 2200);
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      forceVisible(".nav, .hero .reveal, .hero-photo, .orbit-icon-inner");
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    }, 2400);
+  });
+
+  /* GSAP animations (enhancement only — page is visible without them) */
+  if (window.gsap && window.ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
 
-    gsap.from(".nav", { y: -70, opacity: 0, duration: 0.7, ease: "power3.out" });
+    gsap.from(".nav", { y: -70, opacity: 0, duration: 0.6, ease: "power3.out", clearProps: "opacity,transform" });
     gsap.from(".hero .reveal", {
-      y: 34, opacity: 0, duration: 0.85, stagger: 0.13,
-      delay: 0.25, ease: "power3.out"
+      y: 30, opacity: 0, duration: 0.7, stagger: 0.09,
+      delay: 0.1, ease: "power3.out", clearProps: "opacity,transform"
+    });
+    gsap.from(".hero-photo", {
+      scale: 0.85, opacity: 0, duration: 0.9, delay: 0.35, ease: "back.out(1.5)",
+      clearProps: "opacity,transform"
+    });
+    gsap.from(".orbit-icon-inner", {
+      opacity: 0, duration: 0.5, stagger: 0.09, delay: 0.8, ease: "power2.out",
+      clearProps: "opacity"
     });
 
     gsap.utils.toArray(".section").forEach(function (sec) {
       gsap.from(sec.children, {
-        y: 42, opacity: 0, duration: 0.8, stagger: 0.1, ease: "power3.out",
-        scrollTrigger: { trigger: sec, start: "top 82%" }
+        y: 36, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power3.out",
+        immediateRender: false, clearProps: "opacity,transform",
+        scrollTrigger: { trigger: sec, start: "top 92%", once: true }
       });
     });
 
     gsap.from(".skill-card", {
-      y: 30, opacity: 0, scale: 0.94, duration: 0.55, stagger: 0.06, ease: "back.out(1.6)",
-      scrollTrigger: { trigger: ".skills-grid", start: "top 85%" }
+      y: 26, opacity: 0, scale: 0.95, duration: 0.5, stagger: 0.05, ease: "back.out(1.6)",
+      immediateRender: false, clearProps: "opacity,transform",
+      scrollTrigger: { trigger: ".skills-grid", start: "top 94%", once: true }
     });
+
+    /* If ScrollTrigger ever mis-fires, reveal anything already on screen */
+    setTimeout(function () {
+      document.querySelectorAll(".section > *, .skill-card").forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) {
+          el.style.opacity = "1";
+          el.style.transform = "";
+        }
+      });
+    }, 3000);
   }
 })();
 
